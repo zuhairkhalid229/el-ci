@@ -1,0 +1,24 @@
+name: check
+on: [push]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: zuhairkhalid229/elmo
+          ref: chore/1367-remove-unused-www-exports
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - name: issue grep check (must print nothing)
+        run: |
+          out=$(git grep -nwE "PromptSearchGraphic|PromptDetailGraphic|ExampleTag|BrowserFrame" -- apps/www; git grep -n "export function delay" -- apps/www) || true
+          echo "$out"; test -z "$out"
+      - run: pnpm lint
+      - run: pnpm --filter @workspace/www check-types
+      - run: pnpm --filter @workspace/www test
+      - name: build the marketing site
+        run: pnpm turbo build --filter @workspace/www
